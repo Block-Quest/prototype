@@ -5,6 +5,14 @@
   const controls={pause:byId('speechPause'),stop:byId('speechStop'),rate:byId('speechRate'),status:byId('speechStatus'),text:byId('speechText')};
   const supported='speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
   const synth=supported?window.speechSynthesis:null;
+  // Focus and in-page navigation should leave the task visible below the sticky bar.
+  const bar=byId('readAloudBar');
+  if(bar){
+    const measure=()=>document.documentElement.style.setProperty('--reader-offset',Math.ceil(bar.getBoundingClientRect().height+16)+'px');
+    measure();window.addEventListener('resize',measure);
+    if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(measure);observer.observe(bar);window.addEventListener('pagehide',()=>observer.disconnect());}
+  }
+
   let current=null, serial=0, mode='idle', localVoices=[];
   const text=el=>el?el.textContent.replace(/\s+/g,' ').trim():'';
   const readButtons=[];
@@ -52,6 +60,7 @@
   controls.stop.onclick=()=>stop();
   controls.rate.onchange=()=>{if(mode!=='idle')stop('Reading speed changed. Choose the task’s read button to restart at this speed.');};
   document.addEventListener('taskchange',()=>stop());
+  document.addEventListener('bq-read',e=>{if(!supported){status('Read-aloud is not supported in this browser. The task text is available on screen.');return;}if(!localVoices.length){voices();return;}const d=e.detail;if(d&&typeof d.title==='string'&&typeof d.text==='string')speak(d.title,()=>d.text);});
   // Stop speech before an overlay or a different selected question changes context.
   for(const id of ['pause','teacher','reset','question','starter'])byId(id).addEventListener(['question','starter'].includes(id)?'change':'click',()=>stop());
   window.addEventListener('pagehide',()=>stop());

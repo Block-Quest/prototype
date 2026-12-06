@@ -1,0 +1,6 @@
+# BlockQuest local LMS
+Approved scope: Teacher/Student test modes; subjects and topics; pasted or txt/md text; labelled structured mock generation; preview and explicit local assignment publication; Oracle banner opens playable quest. Preserve the existing adventure, appearance, read-aloud, saved progress and private Site audience. No AI, account auth or database.
+
+Data: validated versioned quest objects with title, subject, topic, source text, intro, guide, tasks (choice, short-answer, reflection) and self-check. The original adventure gets a manifest adapter while its existing player stays intact. Mock generation creates source-reading activities, not a claim of subject-specific AI reasoning. Material is treated as text, never instructions or HTML. Teacher publication assigns within one browser/origin; it does not deploy the site or send anything to others.
+
+Persistence: separate blockquest:lms:v1 collection with drafts, published quests, unread notifications, active quest, role, per-quest progress and builder fields. Existing blockquest:adventure:v1 is untouched. Validate saves; report corruption/write failures; preserve readable recovery data. Read notification only after successful launch. Repeated publication must not duplicate assignments. File limit 100KB, text 20,000 characters, txt/md only. No automatic speech or modal; no lost points.
