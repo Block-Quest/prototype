@@ -1,5 +1,5 @@
 import {mkdir, readdir, readFile, writeFile} from 'node:fs/promises';
-import {assetTypes} from './site-runtime.mjs';
+import {assetTypes, localAdventureIndex} from './site-runtime.mjs';
 
 const root = new URL('../', import.meta.url);
 const dist = new URL('dist/', root);
@@ -12,7 +12,9 @@ for (const file of files) {
   const suffix = file.name.split('.').pop();
   if (file.isFile() && Object.hasOwn(assetTypes, suffix)) {
     const bytes = await readFile(new URL(file.name, dist));
-    assets[file.name] = bytes.toString('base64');
+    assets[file.name] = file.name === 'index.html'
+      ? Buffer.from(localAdventureIndex(bytes.toString('utf8'))).toString('base64')
+      : bytes.toString('base64');
   }
 }
 const manifest = JSON.parse(await read('.openai/hosting.json'));

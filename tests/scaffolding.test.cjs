@@ -72,7 +72,7 @@ test('scanner unlocks on the second miss at one obstacle, deepens on the fourth,
   scanner.failed(0);
   assert.notEqual(body.textContent, firstClue);
   listen.onclick();
-  assert.deepEqual(spoken, [[title.textContent, body.textContent]]);
+  assert.deepEqual(spoken, [[title.textContent, body.textContent, 'en-GB']]);
   assert.doesNotMatch(body.textContent, /heat|ice to melt|rain|rivers/i);
   scanner.solved(0);
   assert.equal(scanner.panel.hidden, true);

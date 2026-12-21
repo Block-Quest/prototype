@@ -5,7 +5,7 @@ import GameConfig from '../dist/game-config.js';
 import QuestModel from '../dist/quest-model.js';
 import {createQuestEndpoint} from './quest-endpoint.mjs';
 import {createClassroomEndpoint} from './classroom-endpoint.mjs';
-import {createSiteHandler} from './site-runtime.mjs';
+import {createSiteHandler, localAdventureIndex} from './site-runtime.mjs';
 import {teacherAuthorized} from './server-security.mjs';
 
 const systemPrompt = await readFile(new URL('./game-parser.system.md', import.meta.url), 'utf8');
@@ -19,7 +19,9 @@ const classroom = createClassroomEndpoint();
 const serveAsset = createSiteHandler(generate, async filename => {
   try {
     const base = live ? '../vercel-static/' : '../dist/';
-    return await readFile(new URL(base + filename, import.meta.url));
+    const file = new URL(base + filename, import.meta.url);
+    return !live && filename === 'index.html'
+      ? localAdventureIndex(await readFile(file, 'utf8')) : await readFile(file);
   } catch (error) {
     if (error.code === 'ENOENT') return null;
     throw error;

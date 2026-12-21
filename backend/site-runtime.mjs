@@ -8,6 +8,10 @@ export const assetTypes = Object.freeze({
   txt: 'text/plain; charset=utf-8',
 });
 
+export function localAdventureIndex(html) {
+  return html.replace('data-blockquest-mode="classroom"', 'data-blockquest-mode="local"');
+}
+
 export function createSiteHandler(generateQuest, serveAsset) {
   return async (request, env) => {
     const path = new URL(request.url).pathname;

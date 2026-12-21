@@ -2,11 +2,18 @@
 'use strict';
 const Config=root.BQConfig||(typeof require==='function'?require('./game-config.js'):null);
 const SUBJECTS={English:['Grammar','Reading','Writing'],Math:['Division','Fractions','Multiplication'],'Social Economics':['Politics','Democracy','Economics']};
-const BUILTIN={id:'original-adventure',title:'The missing bridge',subject:'English',topic:'Grammar',generator:'original',status:'published',description:'The original adventure: irregular verbs, a workshop and room to wonder.'};
+const LANGUAGES = Object.freeze({'en-GB': 'English (UK)', 'en-US': 'English (US)', 'nb-NO': 'Norwegian Bokmål', 'sv-SE': 'Swedish'});
+function questLanguage(value) {
+  const tag = typeof value === 'string' ? value.trim().replaceAll('_', '-').toLowerCase() : '';
+  const tags = {'en': 'en-GB', 'en-gb': 'en-GB', 'en-us': 'en-US', 'nb': 'nb-NO', 'nb-no': 'nb-NO',
+    'no': 'nb-NO', 'no-no': 'nb-NO', 'sv': 'sv-SE', 'sv-se': 'sv-SE'};
+  return Object.hasOwn(tags, tag) ? tags[tag] : 'en-GB';
+}
+const BUILTIN={language:'en-GB',id:'original-adventure',title:'The missing bridge',subject:'English',topic:'Grammar',generator:'original',status:'published',description:'The original adventure: irregular verbs, a workshop and room to wonder.'};
 function text(v,name,max=20000){if(typeof v!=='string'||!v.trim()||v.length>max)throw Error(`${name} is missing or too long.`);return v.trim();}
 function validate(q){
  if(!q||![1,2,3].includes(q.version))throw Error('This quest format is not supported.');
- const clean={version:q.version,id:text(q.id,'Quest ID',100),title:text(q.title,'Title',100),subject:text(q.subject,'Class',80),topic:text(q.topic,'Topic',80),generator:['mock','offline','llm'].includes(q.generator)?q.generator:'original',status:q.status==='published'?'published':'draft',source:text(q.source,'Material'),intro:text(q.intro,'Introduction',2000),guide:{title:text(q.guide?.title,'Guide title',150),text:text(q.guide?.text,'Guide text',3000),example:text(q.guide?.example,'Guide example',3000)},createdAt:text(q.createdAt,'Created date',100)};
+ const clean={version:q.version,language:questLanguage(q.language),id:text(q.id,'Quest ID',100),title:text(q.title,'Title',100),subject:text(q.subject,'Class',80),topic:text(q.topic,'Topic',80),generator:['mock','offline','llm'].includes(q.generator)?q.generator:'original',status:q.status==='published'?'published':'draft',source:text(q.source,'Material'),intro:text(q.intro,'Introduction',2000),guide:{title:text(q.guide?.title,'Guide title',150),text:text(q.guide?.text,'Guide text',3000),example:text(q.guide?.example,'Guide example',3000)},createdAt:text(q.createdAt,'Created date',100)};
  if(!SUBJECTS[clean.subject]||!SUBJECTS[clean.subject].includes(clean.topic))throw Error('Choose a supported class and topic.');
  if(!/^[a-zA-Z0-9_-]+$/.test(clean.id)||clean.id===BUILTIN.id||['__proto__','constructor','prototype'].includes(clean.id))throw Error('Invalid quest ID.');
  if(!Array.isArray(q.tasks)||q.tasks.length<1||q.tasks.length>10)throw Error('A quest needs 1–10 tasks.');
@@ -24,5 +31,5 @@ function validate(q){
  else throw Error('Unsupported task type.');return x;});
  if(!Array.isArray(q.selfCheck)||!q.selfCheck.length||q.selfCheck.length>6)throw Error('Add 1–6 self-check skills.');clean.selfCheck=q.selfCheck.map(v=>text(v,'Self-check skill',300));return clean;
 }
-const api={SUBJECTS,BUILTIN,validate};root.BQModel=api;if(typeof module!=='undefined')module.exports=api;
+const api={SUBJECTS,LANGUAGES,questLanguage,BUILTIN,validate};root.BQModel=api;if(typeof module!=='undefined')module.exports=api;
 })(globalThis);

@@ -1,5 +1,5 @@
 (function(root){
-'use strict';const Model=root.BQModel||(typeof require==='function'?require('./quest-model.js'):null);const KEY='blockquest:lms:v1';const empty=()=>({version:1,role:'student',activeQuest:null,quests:[],notifications:[],progress:{},retries:{},builder:{subject:'English',topic:'Grammar',title:'',text:''}});const clone=x=>JSON.parse(JSON.stringify(x));
+'use strict';const Model=root.BQModel||(typeof require==='function'?require('./quest-model.js'):null);const KEY='blockquest:lms:v1';const empty=()=>({version:1,role:'student',activeQuest:null,quests:[],notifications:[],progress:{},retries:{},builder:{subject:'English',language:'en-GB',topic:'Grammar',title:'',text:''}});const clone=x=>JSON.parse(JSON.stringify(x));
 const conceptLabels = {
   sequence: 'Sequencing',
   grammar: 'Grammar',
@@ -97,7 +97,7 @@ class QuestStore{
        a.subject.localeCompare(b.subject) || a.topic.localeCompare(b.topic));
  }
  setRole(role){if(!['teacher','student'].includes(role))throw Error('Invalid role.');this.commit(d=>{d.role=role;});}
- setBuilder(builder){this.commit(d=>d.builder={subject:String(builder.subject||'').slice(0,80),topic:String(builder.topic||'').slice(0,80),title:String(builder.title||'').slice(0,100),text:String(builder.text||'').slice(0,20000)});}
+ setBuilder(builder){this.commit(d=>d.builder={language:Model.questLanguage(builder.language),subject:String(builder.subject||'').slice(0,80),topic:String(builder.topic||'').slice(0,80),title:String(builder.title||'').slice(0,100),text:String(builder.text||'').slice(0,20000)});}
  home(){this.commit(d=>{d.activeQuest=null;});}
 }
 const SESSION_KEY = 'blockquest:classroom-session';
@@ -147,7 +147,7 @@ class ClassroomStore {
     delete gameConfig.evidence;
     delete gameConfig.selectionReason;
     return this.request('publish', {
-      title: quest.title, subject: quest.subject, topic: quest.topic, publishId: quest.id.slice(6), gameConfig,
+      title: quest.title, subject: quest.subject, topic: quest.topic, language: quest.language, publishId: quest.id.slice(6), gameConfig,
     }, this.accessCode);
   }
   list(signal) { return this.request('list', {}, this.accessCode, {signal}); }

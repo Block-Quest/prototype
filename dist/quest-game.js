@@ -61,7 +61,7 @@ function createScanner(world, task, {retryCounts = {}, onFailure, onRead}) {
   listen.type = 'button';
   listen.className = 'waymark-read';
   listen.textContent = 'Read scanner clue aloud';
-  listen.onclick = () => onRead(title.textContent, body.textContent);
+  listen.onclick = () => onRead(title.textContent, body.textContent, 'en-GB');
   panel.append(title, body, listen);
   const counts = {...retryCounts};
   let activeIndex = null;

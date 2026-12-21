@@ -1,4 +1,4 @@
-import {cp, readFile, readdir, rm, mkdir, writeFile} from 'node:fs/promises';
+import {cp, readFile, readdir, rm, mkdir} from 'node:fs/promises';
 
 const dist = new URL('../dist/', import.meta.url);
 const output = new URL('../vercel-static/', import.meta.url);
@@ -10,6 +10,7 @@ for (const entry of entries) {
     await cp(new URL(entry.name, dist), new URL(entry.name, output));
   }
 }
-const index = new URL('index.html', output);
-const html = await readFile(index, 'utf8');
-await writeFile(index, html.replace('<meta charset="utf-8">', '<meta charset="utf-8"><meta name="blockquest-classroom" content="enabled">'));
+const index = await readFile(new URL('index.html', output), 'utf8');
+if (!index.includes('data-blockquest-mode="classroom"') || !index.includes('id="classroomJoin"')) {
+  throw Error('Vercel must serve the Classroom landing page at /.');
+}

@@ -16,7 +16,7 @@ async function generate(input, {signal, accessCode} = {}) {
     response = await root.fetch(accessCode ? '/api/generate-quest' : '/api/quests/generate', {
       method: 'POST',
       headers: {'Content-Type': 'application/json', ...(accessCode && {Authorization: 'Bearer ' + accessCode})},
-      body: JSON.stringify({subject: input.subject, topic: input.topic, text}),
+      body: JSON.stringify({subject: input.subject, topic: input.topic, ...(input.language && {language: input.language}), text}),
       signal,
     });
   } catch (error) {

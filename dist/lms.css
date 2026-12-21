@@ -28,3 +28,9 @@
   background: white; color: var(--ink);
 }
 #classroomQuest { flex: 1 1 24ch; min-width: 0; }
+.accessibility-notice { margin: 0 4% 12px; padding: 10px 14px; background: #edf2e3; border-radius: 8px; font-size: .82rem; }
+html[data-blockquest-mode=local] #classroomJoin { display: none; }
+header > span { display: block; }
+@media (max-width: 760px) {
+  header > span { flex-basis: 100%; }
+}

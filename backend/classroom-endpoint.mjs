@@ -29,7 +29,7 @@ function publishFields(input) {
     evidence: [{quote: 'Classroom mission', concept: 'Mission'}]});
   delete config.evidence;
   delete config.selectionReason;
-  return {publish_id: input.publishId, title, subject: input.subject, topic: input.topic, game_config: config};
+  return {publish_id: input.publishId, title, subject: input.subject, topic: input.topic, game_config: {...config, language: Model.questLanguage(input.language)}};
 }
 
 async function publish(db, fields) {

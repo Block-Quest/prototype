@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const M = BQModel, G = BQGenerator;
-const live = Boolean(document.querySelector('meta[name="blockquest-classroom"]'));
+const live = document.documentElement.dataset.blockquestMode === 'classroom' && location.protocol !== 'file:';
 let storage, tabStorage;
 if (live) {
   storage = {getItem: () => null, setItem() {}, removeItem() {}};
@@ -19,9 +19,7 @@ function el(tag,content,cls){const node=document.createElement(tag);if(content!=
 function btn(label,fn,cls){const b=el('button',label,cls);b.type='button';b.onclick=fn;return b;}
 function safe(fn){try{return fn();}catch(e){message(e.message);return null;}}
 function message(value){$('lmsMessage').textContent=value;$('lmsRecovery').hidden=!/saved|storage|saving|read|quota/i.test(value);}
-const roles=el('fieldset',undefined,'role-switch');roles.innerHTML='<legend>'+(live?'BlockQuest':'Test mode')+'</legend><button type="button" id="studentMode">Student Mode</button><button type="button" id="teacherMode">Teacher Mode</button>';
-document.querySelector('header').append(roles);
-const shell=el('section',undefined,'lms-shell');shell.innerHTML=`<p id="lmsMessage" class="lms-message" role="status" aria-live="polite"></p><div id="lmsRecovery" hidden><button type="button" id="temporaryMode">Continue without saving</button><button type="button" id="backupLms">Download saved LMS backup</button><p>Temporary mode keeps changes only until this page is closed or reloaded.</p></div><section id="oracleInbox" aria-label="Oracle assignments"></section><section id="teacherView" hidden aria-labelledby="teacherTitle"><div class="teacher-hero"><span class="tag">TEACHER MODE · QUEST BUILDER</span><h1 id="teacherTitle">Build their next adventure.</h1><p>Bring your lesson material. Preview a small quest before assigning it.</p></div><p class="lms-local-note">Publishing assigns a quest only in this browser on this device. These test modes are not separate accounts.</p><form id="builderForm"><div class="builder-grid"><div><label for="questSubject">Class / subject</label><select id="questSubject" required></select></div><div><label for="questTopic">Topic</label><select id="questTopic" required></select></div></div><label for="questTitle">Quest title (optional)</label><input id="questTitle" type="text" maxlength="100" placeholder="For example: The division workshop"><label for="curriculumFile">Upload curriculum (.txt or .md, up to 100 KB)</label><input id="curriculumFile" type="file" accept=".txt,.md,text/plain,text/markdown"><div id="curriculumDrop" class="curriculum-drop" role="region" aria-label="Curriculum file drop area"><p>Or drop a .txt / .md file here.</p><p class="mini">For PDF or Word files, copy the lesson text into the box below.</p></div><p id="fileStatus" class="mini" role="status" aria-live="polite"></p><label for="curriculumText">Or paste / edit your lesson material</label><textarea id="curriculumText" maxlength="20000" rows="8" required placeholder="Paste the material students should read and practise…"></textarea><p class="mini" id="textCount">0 / 20,000 characters</p><p class="mini">Uploading a file or choosing Generate quest sends the lesson text to the configured AI service. Review the mission and its solutions before assigning it. The offline generator is available when AI is unavailable.</p><p id="builderStatus" class="builder-status" role="status" aria-live="polite" tabindex="-1"></p><button id="generateQuest" class="primary" type="submit">Generate quest</button></form><section id="draftPreview" hidden aria-label="Quest preview"></section><section class="class-review" aria-labelledby="classReviewTitle"><h2 id="classReviewTitle">Class review</h2><p>Concepts ranked by retries recorded in this browser.</p><div id="classRetrySummary"></div></section><section aria-labelledby="teacherLibraryTitle"><h2 id="teacherLibraryTitle">Your quest shelf</h2><div id="teacherShelf"></div></section></section><section id="questPlayer" hidden aria-label="Assigned quest player"></section>`;
+const shell=el('section',undefined,'lms-shell');shell.innerHTML=`<p id="lmsMessage" class="lms-message" role="status" aria-live="polite"></p><div id="lmsRecovery" hidden><button type="button" id="temporaryMode">Continue without saving</button><button type="button" id="backupLms">Download saved LMS backup</button><p>Temporary mode keeps changes only until this page is closed or reloaded.</p></div><section id="oracleInbox" aria-label="Oracle assignments"></section><section id="teacherView" hidden aria-labelledby="teacherTitle"><div class="teacher-hero"><span class="tag">TEACHER MODE · QUEST BUILDER</span><h1 id="teacherTitle">Build their next adventure.</h1><p>Bring your lesson material. Preview a small quest before assigning it.</p></div><p class="lms-local-note">Publishing assigns a quest only in this browser on this device. These test modes are not separate accounts.</p><form id="builderForm"><div class="builder-grid"><div><label for="questSubject">Class / subject</label><select id="questSubject" required></select></div><div><label for="questTopic">Topic</label><select id="questTopic" required></select></div><div><label for="questLanguage">Quest language</label><select id="questLanguage"></select></div></div><label for="questTitle">Quest title (optional)</label><input id="questTitle" type="text" maxlength="100" placeholder="For example: The division workshop"><label for="curriculumFile">Upload curriculum (.txt or .md, up to 100 KB)</label><input id="curriculumFile" type="file" accept=".txt,.md,text/plain,text/markdown"><div id="curriculumDrop" class="curriculum-drop" role="region" aria-label="Curriculum file drop area"><p>Or drop a .txt / .md file here.</p><p class="mini">For PDF or Word files, copy the lesson text into the box below.</p></div><p id="fileStatus" class="mini" role="status" aria-live="polite"></p><label for="curriculumText">Or paste / edit your lesson material</label><textarea id="curriculumText" maxlength="20000" rows="8" required placeholder="Paste the material students should read and practise…"></textarea><p class="mini" id="textCount">0 / 20,000 characters</p><p class="mini">Uploading a file or choosing Generate quest sends the lesson text to the configured AI service. Review the mission and its solutions before assigning it. The offline generator is available when AI is unavailable.</p><p id="builderStatus" class="builder-status" role="status" aria-live="polite" tabindex="-1"></p><button id="generateQuest" class="primary" type="submit">Generate quest</button></form><section id="draftPreview" hidden aria-label="Quest preview"></section><section class="class-review" aria-labelledby="classReviewTitle"><h2 id="classReviewTitle">Class review</h2><p>Concepts ranked by retries recorded in this browser.</p><div id="classRetrySummary"></div></section><section aria-labelledby="teacherLibraryTitle"><h2 id="teacherLibraryTitle">Your quest shelf</h2><div id="teacherShelf"></div></section></section><section id="questPlayer" hidden aria-label="Assigned quest player"></section>`;
 $('screen').before(shell);
 const library=el('section',undefined,'assigned-library');library.innerHTML='<div class="mission-heading"><div><span class="eyebrow">ASSIGNED ADVENTURES</span><h2>Your quest shelf</h2></div><p>Choose an assignment. Return whenever you are ready.</p></div><div id="studentShelf" class="quest-shelf"></div>';
 document.querySelector('.base-camp .camp-note').before(library);
@@ -49,6 +47,8 @@ if (live) {
     onSync(text) { if (syncStatus.textContent !== text) syncStatus.textContent = text; },
   });
   classroomView = BQClassroomUI.mount({shell, teacherContent: content, classroom, onJoin: openClassroomQuest});
+} else {
+  $('classroomJoin').remove();
 }
 
 function openClassroomQuest({quest: row, token, progress}) {
@@ -83,11 +83,13 @@ function syncClassroomQuest(quest) {
   });
 }
 for(const subject of Object.keys(M.SUBJECTS)){$('questSubject').append(new Option(subject,subject));}
+for (const [tag, label] of Object.entries(M.LANGUAGES)) $('questLanguage').append(new Option(label, tag));
+$('questLanguage').value = M.questLanguage(store.data.builder.language);
 function topics(){const subject=$('questSubject').value;$('questTopic').replaceChildren();for(const t of M.SUBJECTS[subject]||[])$('questTopic').append(new Option(t,t));}
 $('questSubject').value=store.data.builder.subject;topics();$('questTopic').value=store.data.builder.topic;$('questTitle').value=store.data.builder.title;$('curriculumText').value=store.data.builder.text;
-function builderValues(){return {subject:$('questSubject').value,topic:$('questTopic').value,title:$('questTitle').value,text:$('curriculumText').value};}
+function builderValues(){return {subject:$('questSubject').value,topic:$('questTopic').value,language:$('questLanguage').value,title:$('questTitle').value,text:$('curriculumText').value};}
 let builderTimer;function saveBuilder(){clearTimeout(builderTimer);$('textCount').textContent=`${$('curriculumText').value.length.toLocaleString('en')} / 20,000 characters`;builderTimer=setTimeout(()=>safe(()=>store.setBuilder(builderValues())),250);}
-$('questSubject').onchange=()=>{topics();saveBuilder();};for(const id of ['questTopic','questTitle','curriculumText'])$(id).addEventListener('input',saveBuilder);
+$('questSubject').onchange=()=>{topics();saveBuilder();};for(const id of ['questTopic','questLanguage','questTitle','curriculumText'])$(id).addEventListener('input',saveBuilder);
 function builderStatus(value, error = false) {
   const node = $('builderStatus');
   node.textContent = value;
@@ -131,8 +133,8 @@ const importer = BQUpload.createImporter({
   },
 });
 
-for (const id of ['questSubject', 'questTopic', 'questTitle', 'curriculumText']) {
-  $(id).addEventListener(id === 'questSubject' || id === 'questTopic' ? 'change' : 'input', () => {
+for (const id of ['questSubject', 'questTopic', 'questLanguage', 'questTitle', 'curriculumText']) {
+  $(id).addEventListener(['questSubject', 'questTopic', 'questLanguage'].includes(id) ? 'change' : 'input', () => {
     if (id === 'curriculumText') importer.edited();
     invalidateGeneration();
     updateGenerateButton();
@@ -215,8 +217,8 @@ async function generateDraft() {
   }
 }
 
-function read(title,value){document.dispatchEvent(new CustomEvent('bq-read',{detail:{title,text:value}}));}
-function reader(title,value){return btn('Read aloud',()=>read(title,typeof value==='function'?value():value),'read-task');}
+function read(title,value,language='en-GB'){document.dispatchEvent(new CustomEvent('bq-read',{detail:{title,text:value,language}}));}
+function reader(title,value,language){return btn('Read aloud',()=>read(title,typeof value==='function'?value():value,language),'read-task');}
 function draftLabel(quest) {
   if (quest.generator === 'llm') return 'AI-generated quest';
   if (quest.generator === 'offline' || quest.generator === 'mock') return 'Offline quest';
@@ -372,7 +374,7 @@ function renderPreview(quest) {
         box.querySelectorAll('details[data-mission-preview][open]').forEach(other => {
           if (other !== preview) other.open = false;
         });
-        scene.game = BQComponents.mount(scene, config, {onSave() {}, onRead: read});
+        scene.game = BQComponents.mount(scene, config, {onSave() {}, onRead: (title, text, language = quest.language) => read(title, text, language)});
         previewGame = scene.game;
       };
       preview.dataset.missionPreview = '';
@@ -466,8 +468,8 @@ originalNav.addEventListener('click',e=>{if(e.target.closest('#steps button'))sa
 function playerSave(q,p){store.saveProgress(q.id,p);syncClassroomQuest(q);}
 function renderPlayer(q){activeGame?.stop();activeGame=null;const box=$('questPlayer');box.replaceChildren();const p=store.progress(q.id),last=q.tasks.length+1;p.step=Math.max(0,Math.min(last,p.step));box.append(btn(live?'Back to join screen':'Back to quest shelf',()=>safe(()=>{store.home();render();show(0);})),el('span',`${q.subject} / ${q.topic} · ${live ? classroom.active.callsign : draftLabel(q)}`,'tag'),el('h1',q.title),el('p',`${p.completed.length} of ${q.tasks.length} world tasks recorded · Step ${p.step+1} of ${last+1}`,'quest-progress'));
  if(live)box.append(syncStatus);else{const source=el('details');source.append(el('summary','Open source material'),el('p',q.source,'source-text'));box.append(source);}const panel=el('section',undefined,'panel player-task');box.append(panel);
- if(p.step===0){panel.append(el('h2',q.guide.title),reader(q.title,`${q.intro} ${q.guide.text} Example: ${q.guide.example}`),el('p',q.intro),el('p',q.guide.text),el('blockquote',q.guide.example,'story'));}
- else if(p.step===last){panel.append(el('h2','Your quest journal'),el('p','These are your own checks, not a test score.'));q.selfCheck.forEach((skill,i)=>{const label=el('label',skill);const check=el('input');check.type='checkbox';check.checked=p.selfCheck.includes(i);check.onchange=()=>safe(()=>{p.selfCheck=check.checked?[...new Set([...p.selfCheck,i])]:p.selfCheck.filter(v=>v!==i);playerSave(q,p);});label.prepend(check);panel.append(label);});panel.append(reader('Quest journal',q.selfCheck.join(' ')),el('p',live?'You can revisit the puzzle or stop here. Your teacher sees the quest stage and retries.':'You can revisit any task, or stop here. Your progress saves in this browser.'));}
+ if(p.step===0){panel.append(el('h2',q.guide.title),reader(q.title, [q.intro, q.guide.example].join(' '), q.language),el('p',q.intro),el('p',q.guide.text),el('blockquote',q.guide.example,'story'));}
+ else if(p.step===last){panel.append(el('h2','Your quest journal'),el('p','These are your own checks, not a test score.'));q.selfCheck.forEach((skill,i)=>{const label=el('label',skill);const check=el('input');check.type='checkbox';check.checked=p.selfCheck.includes(i);check.onchange=()=>safe(()=>{p.selfCheck=check.checked?[...new Set([...p.selfCheck,i])]:p.selfCheck.filter(v=>v!==i);playerSave(q,p);});label.prepend(check);panel.append(label);});panel.append(reader('Quest journal',q.selfCheck.join(' ')),el('p',live?'You can revisit the puzzle or stop here. Your teacher sees the quest stage and retries.':'You can revisit any task or stop here.'));}
  else if (q.tasks[p.step - 1].type === 'game') {
    const task = q.tasks[p.step - 1];
    const options = {
@@ -478,7 +480,7 @@ function renderPlayer(q){activeGame?.stop();activeGame=null;const box=$('questPl
        syncClassroomQuest(q);
        return count;
      },
-     onRead: read,
+     onRead: (title, text, language = q.language) => read(title, text, language),
      onSave(gameState, complete) {
        const next = JSON.parse(JSON.stringify(p));
        next.answers[task.id] = gameState;
@@ -493,7 +495,7 @@ function renderPlayer(q){activeGame?.stop();activeGame=null;const box=$('questPl
      ? BQComponents.mount(panel, task.gameConfig, options)
      : BQGame.mount(panel, task, options);
  }
- else{const t=q.tasks[p.step-1];panel.append(el('span',t.type==='reflection'?'LOOKOUT · THINK & WONDER':'WORKSHOP · BUILD A WORD','tag'),el('h2',t.title),reader(t.title,()=>`${t.prompt} ${t.options?'Choices: '+t.options.join(', '):''}`),el('p',t.prompt));const key=t.id;let input,other;
+ else{const t=q.tasks[p.step-1];panel.append(el('span',t.type==='reflection'?'LOOKOUT · THINK & WONDER':'WORKSHOP · BUILD A WORD','tag'),el('h2',t.title),reader(t.title,()=>`${t.prompt} ${t.options?'Choices: '+t.options.join(', '):''}`,q.language),el('p',t.prompt));const key=t.id;let input,other;
  if(t.type==='choice'){const field=el('fieldset');field.append(el('legend','Choose an answer'));t.options.forEach((value,i)=>{const label=el('label',value,'quest-option');const radio=el('input');radio.type='radio';radio.name='questAnswer';radio.value=String(i);radio.checked=p.answers[key]===String(i);radio.onchange=()=>safe(()=>{p.answers[key]=String(i);playerSave(q,p);});label.prepend(radio);field.append(label);});panel.append(field);}
  else{const label=el('label',t.type==='reflection'?'Your idea and a reason':'Your answer');input=el(t.type==='reflection'?'textarea':'input');if(t.type!=='reflection')input.type='text';input.id='generatedAnswer';label.htmlFor=input.id;input.value=typeof p.answers[key]==='string'?p.answers[key]:'';input.oninput=()=>{p.answers[key]=input.value;safe(()=>playerSave(q,p));};panel.append(label,input);
  if(t.type==='reflection'){for(const view of t.perspectives)panel.append(el('blockquote',view,'story'));const label2=el('label','Another view or a follow-up question');other=el('textarea');other.id='generatedOther';label2.htmlFor=other.id;other.value=p.answers[key+'-other']||'';other.oninput=()=>{p.answers[key+'-other']=other.value;safe(()=>playerSave(q,p));};panel.append(label2,other);}}
@@ -508,5 +510,7 @@ function renderPlayer(q){activeGame?.stop();activeGame=null;const box=$('questPl
 }
 $('temporaryMode').onclick=()=>{store.temporary();message('Temporary mode: changes will be lost on reload or close.');render();};$('backupLms').onclick=()=>safe(()=>{const blob=new Blob([storage.getItem(BQStore.KEY)||'{}'],{type:'application/json'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download='blockquest-lms-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);});
 if(!live)window.addEventListener('storage',e=>{if(e.key===BQStore.KEY){try{const next=new BQStore.QuestStore(storage);if(next.problem){message(next.problem);return;}invalidateGeneration();updateGenerateButton();store.data=next.data;render();message('Assignments updated from another tab in this browser.');}catch(e){message(e.message);}}});
-saveBuilder();render();if(store.problem)message(store.problem);
+saveBuilder();render();
+$('studentMode').disabled = $('teacherMode').disabled = false;
+if(store.problem)message(store.problem);
 })();

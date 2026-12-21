@@ -5,3 +5,5 @@ Frame a concise exploration, survival, mystery or sci-fi mission for ages 13–1
 Output 1–8 unique labelled physical pieces, 1–4 target inscriptions and one unique piece-to-target solution per target. IDs contain only letters, digits, underscore or hyphen. The frontend renders and evaluates this graph; no executable code or arbitrary asset URLs. Shorten labels without losing meaning. Include source evidence, a route hint, mission.success and nextSector. Set schemaVersion=1 and ageRange=[13,16]. Support the same solution through drag, keyboard and touch alternatives and reduced motion. Do not require speed, sound, eye contact or live social interaction.
 
 Keep published mission text and puzzle objects free of personal details. Use fictional roles or neutral examples if a source mentions identifiable pupils. Quote only a short, non-identifying curriculum excerpt as review evidence.
+
+Write all player-facing mission text, puzzle labels, inscriptions and hints in the requested language tag when provided. Keep evidence quotes verbatim in their source language. When no language tag is given, use English.

@@ -75,7 +75,7 @@ test('live publish, anonymous joins, protected progress and teacher poll use Sup
     assert.equal(response.headers.get('cache-control'), 'no-store');
     return [response.status, await response.json()];
   };
-  const draft = Generator.generate(input, 'quest-' + randomUUID());
+  const draft = Generator.generate({...input, language: 'sv-SE'}, 'quest-' + randomUUID());
   const teacher = new ClassroomStore({fetchRequest});
   teacher.accessCode = staff;
   const {joinCode} = await teacher.publish(draft);
@@ -96,7 +96,11 @@ test('live publish, anonymous joins, protected progress and teacher poll use Sup
   const student = new ClassroomStore({fetchRequest, sessionStorage: tab, onSync: value => syncs.push(value)});
   const joined = await student.join(joinCode);
   assert.match(joined.callsign, /^[A-Z][a-z]+ [A-Z][a-z]+ [1-9]\d{0,2}$/);
-  assert.equal(Generator.fromClassroom(joined.quest).tasks[0].gameConfig.template, 'circuit_breaker');
+  const playable = Generator.fromClassroom(joined.quest);
+  assert.equal(playable.tasks[0].gameConfig.template, 'circuit_breaker');
+  assert.equal(playable.language, 'sv-SE');
+  const {language, ...oldConfig} = joined.quest.game_config;
+  assert.equal(Generator.fromClassroom({...joined.quest, game_config: oldConfig}).language, 'en-GB');
   assert.equal(db.sessions.size, 1);
   assert.ok(!JSON.stringify([...db.sessions.values()]).includes(joined.token));
   const other = (await request('join', {joinCode, callsign: 'Do not persist me'}))[1];

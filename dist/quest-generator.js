@@ -19,6 +19,7 @@
     const mission = gameConfig.mission;
     return Model.validate({
       version: 3,
+      language: input.language,
       id: id || 'quest-' + (root.crypto?.randomUUID?.() || Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)),
       title: input.title?.trim() || mission.title,
       subject: input.subject,
@@ -66,9 +67,10 @@
 
   function fromClassroom(row) {
     const source = 'Classroom mission';
-    const config = Config.validate({...row.game_config, selectionReason: 'Reviewed for classroom use.',
+    const {language = row.language, ...gameConfig} = row.game_config;
+    const config = Config.validate({...gameConfig, selectionReason: 'Reviewed for classroom use.',
       evidence: [{quote: source, concept: 'Mission'}]}, source);
-    return {...buildDraft({...row, text: source}, config, 'original', 'classroom-' + row.join_code), status: 'published'};
+    return {...buildDraft({...row, language, text: source}, config, 'original', 'classroom-' + row.join_code), status: 'published'};
   }
 
   const api = {generate, generateDraft, editMission, fromClassroom, analyze: Parser.parseMaterial};

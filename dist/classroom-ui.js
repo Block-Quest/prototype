@@ -3,21 +3,14 @@
 
 function mount({shell, teacherContent, classroom, onJoin}) {
   const doc = shell.ownerDocument;
-  const join = doc.createElement('section');
-  join.className = 'panel classroom-panel';
-  join.setAttribute('aria-labelledby', 'classroomJoinTitle');
-  join.innerHTML = `<h1 id="classroomJoinTitle">Join a classroom quest</h1>
-    <form><label for="classroomJoinCode">Join code</label>
-    <div class="classroom-input"><input id="classroomJoinCode" name="joinCode" type="text"
-      maxlength="6" required spellcheck="false" autocapitalize="characters" autocomplete="off"
-      aria-describedby="classroomAlias"><button class="primary" type="submit">Join quest</button></div>
-    <p id="classroomAlias">You’ll get an explorer callsign. Your teacher sees the callsign, quest stage and retries.</p>
-    <p role="status"></p></form>`;
+  const join = doc.getElementById('classroomJoin');
   shell.prepend(join);
   const joinForm = join.querySelector('form');
   const joinCode = joinForm.elements.joinCode;
   const joinStatus = joinForm.querySelector('[role=status]');
   const joinButton = joinForm.querySelector('button');
+  joinCode.disabled = false;
+  joinButton.disabled = false;
   const linkedCode = new URLSearchParams(root.location.hash.slice(1)).get('join')?.toUpperCase();
   if (root.BQStore.validJoinCode(linkedCode)) joinCode.value = linkedCode;
   else joinCode.value = classroom.savedSession()?.joinCode || '';
