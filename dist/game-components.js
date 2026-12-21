@@ -1,6 +1,6 @@
 (function(root){
 'use strict';
-function taskFromConfig(c){const solution=c.puzzle.targets.map(t=>c.puzzle.solution.find(s=>s.targetId===t.id).pieceId);return {title:c.mission.title,narrative:c.mission.briefing,prompt:c.mission.objective,readText:[c.mission.briefing,c.mission.objective,...c.puzzle.targets.map((t,i)=>`Inscription ${i+1}: ${t.inscription}`),'Available pieces: '+c.puzzle.pieces.map(p=>p.label).join('; ')].join('. '),hint:c.hint,success:c.mission.success,mechanic:c.template==='bridge_builder'?'bridge':'decoder',items:c.puzzle.pieces,slots:c.puzzle.targets.map(t=>t.inscription),solution};}
+function taskFromConfig(c){const solution=c.puzzle.targets.map(t=>c.puzzle.solution.find(s=>s.targetId===t.id).pieceId);return {title:c.mission.title,narrative:c.mission.briefing,prompt:c.mission.objective,readText:[c.mission.briefing,c.mission.objective,...c.puzzle.targets.map((t,i)=>`Inscription ${i+1}: ${t.inscription}`),'Available pieces: '+c.puzzle.pieces.map(p=>p.label).join('; ')].join('. '),hint:c.hint,conceptType:c.conceptType,success:`${c.mission.success} Next sector: ${c.mission.nextSector}.`,mechanic:c.template==='bridge_builder'?'bridge':c.template==='circuit_breaker'?'circuit':'decoder',items:c.puzzle.pieces,slots:c.puzzle.targets.map(t=>t.inscription),solution};}
 class BridgeBuilder{
  mount(container,c,options){const handle=BQGame.mount(container,taskFromConfig(c),options);container.querySelector('.world-stage').classList.add('outpost-scene','bridge-builder-scene');return handle;}
 }
@@ -8,26 +8,114 @@ class SignalDecoder{
  mount(container,c,options){const handle=BQGame.mount(container,taskFromConfig(c),options);const stage=container.querySelector('.world-stage');stage.classList.add('outpost-scene','signal-decoder-scene');const face=container.ownerDocument.createElement('div');face.className='signal-array';face.setAttribute('aria-hidden','true');face.innerHTML='<span></span><span></span><span></span><span></span><span></span><span></span><span></span>';stage.querySelector('.world-destinations').before(face);return handle;}
 }
 class CircuitBreaker{
- mount(container,c,{saved,onSave,onRead}){
- const doc=container.ownerDocument,t=taskFromConfig(c);let state=BQGame.initial(t,saved),selected=null,drag=null,stopped=false;
+ mount(container,c,{saved,onSave,onRead,retryCounts,onFailure}){
+ const doc=container.ownerDocument,t=taskFromConfig(c);let state=BQGame.initial(t,saved),selected=null,wirePointer=null,stopped=false;
  const e=(tag,text,cls)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};const button=(text,fn,cls)=>{const b=e('button',text,cls);b.type='button';b.onclick=fn;return b;};
  container.classList.remove('panel');container.classList.add('game-player');container.replaceChildren();container.append(e('p',c.mission.briefing,'world-story'));
  const stage=e('section',undefined,'world-stage outpost-scene circuit-breaker-scene');stage.setAttribute('aria-label',c.mission.title+' circuit board');container.append(stage);
  const sign=e('div',undefined,'world-sign');sign.append(e('span','RELAY STATION / MAINTENANCE PANEL','sign-label'),e('p',c.mission.objective),button('Read the terminal',()=>onRead(c.mission.title,t.readText),'waymark-read'));stage.append(sign);
+ const hud = BQGameUI.createHud(stage, QUEST_ART.workshop);
  const door=e('div',undefined,'blast-door');door.setAttribute('aria-hidden','true');door.innerHTML='<span></span><span></span>';stage.append(door);
  const board=e('div',undefined,'circuit-board');const left=e('div',undefined,'source-terminals'),right=e('div',undefined,'target-terminals');const svg=doc.createElementNS('http://www.w3.org/2000/svg','svg');svg.classList.add('power-wires');svg.setAttribute('aria-hidden','true');const spark=e('div',undefined,'circuit-spark');spark.setAttribute('aria-hidden','true');board.append(svg,left,right,spark);stage.append(board);
- const status=e('p',undefined,'world-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');stage.append(status);const controls=e('div',undefined,'world-controls');controls.append(button('Open maintenance hint',()=>{status.textContent=c.hint;},'route-hint'));stage.append(controls);container.append(e('p','Drag a cable from a source terminal to a destination. Or use Tab and Enter to select a source, then a destination. All connections have the same keyboard and tap alternative.','world-access'));
+ const status=e('p',undefined,'world-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite');const scanner=BQGame.createScanner(stage,t,{retryCounts,onFailure,onRead});stage.append(status,scanner.panel);const controls=e('div',undefined,'world-controls');controls.append(button('Open maintenance hint',()=>{status.textContent=c.hint;},'route-hint'));stage.append(controls);container.append(e('p','Drag a cable from a source terminal to a destination. Or use Tab and Enter to select a source, then a destination. All connections have the same keyboard and tap alternative.','world-access'));
  function commit(next,complete){try{onSave(next,complete);state=next;return true;}catch(error){status.textContent=error.message;return false;}}
- function connect(index,id){if(!id){status.textContent='Select a source terminal before connecting its cable.';return;}const r=BQGame.place(t,state,index,id);if(!r.correct){stage.classList.remove('crossed-wire');void stage.offsetWidth;stage.classList.add('crossed-wire');status.textContent='The crossed cable releases a brief spark and retracts. That connection does not match the field log. Try another terminal or open the maintenance hint.';return;}if(!commit(r.state,r.complete))return;selected=null;render();status.textContent=r.complete?c.mission.success:'Circuit latched. Another part of the blast-door power is restored.';}
- function render(){stage.classList.toggle('world-resolved',state.done);stage.dataset.solved=String(state.done);left.replaceChildren();right.replaceChildren();const used=new Set(state.placed.map(i=>t.solution[i]));
- for(const piece of c.puzzle.pieces){let suppressClick=false;const b=button(piece.label,()=>{if(suppressClick){suppressClick=false;return;}selected=piece.id;for(const v of left.querySelectorAll('button'))v.setAttribute('aria-pressed',String(v===b));status.textContent='Cable selected. Connect it to a destination terminal.';draw();},'terminal source-terminal');b.dataset.piece=piece.id;b.setAttribute('aria-label',`Source terminal: ${piece.label}`);b.setAttribute('aria-pressed',String(selected===piece.id));b.disabled=used.has(piece.id);left.append(b);
- b.onpointerdown=event=>{if(used.has(piece.id))return;drag={id:piece.id,startX:event.clientX,startY:event.clientY,x:event.clientX,y:event.clientY,moved:false};b.setPointerCapture(event.pointerId);};b.onpointermove=event=>{if(!drag)return;drag.x=event.clientX;drag.y=event.clientY;if(Math.hypot(drag.x-drag.startX,drag.y-drag.startY)>8)drag.moved=true;if(drag.moved)draw();};b.onpointerup=event=>{if(!drag)return;const d=drag;drag=null;if(d.moved){suppressClick=true;event.preventDefault();const node=doc.elementFromPoint(event.clientX,event.clientY)?.closest('[data-target]');if(node&&board.contains(node)){const i=Number(node.dataset.target);connect(i,d.id);right.querySelector(`[data-target="${i}"]`)?.focus();}else{status.textContent='Cable retracted. Connect it to a destination terminal.';}}draw();};b.onpointercancel=()=>{drag=null;draw();};}
- c.puzzle.targets.forEach((target,i)=>{const b=button(target.inscription,()=>{connect(i,selected);right.querySelector(`[data-target="${i}"]`)?.focus();},'terminal target-terminal');b.dataset.target=String(i);b.classList.toggle('powered',state.placed.includes(i));b.setAttribute('aria-label',`Destination terminal ${i+1}: ${target.inscription}${state.placed.includes(i)?', powered':''}`);right.append(b);});draw();if(state.done)status.textContent=c.mission.success;
+ function connect(index, id) {
+   if (state.placed.includes(index)) {
+     status.textContent = 'This terminal is already powered.';
+     return;
+   }
+   if (!id) {
+     status.textContent = 'Select a source terminal before connecting its cable.';
+     return;
+   }
+   const result = BQGame.place(t, state, index, id);
+   if (!result.correct) {
+     hud.play('spark');
+     stage.classList.remove('crossed-wire');
+     void stage.offsetWidth;
+     stage.classList.add('crossed-wire');
+     status.textContent = 'The cable sparked and retracted. Try a different terminal or open the maintenance hint.' + scanner.failed(index);
+     return;
+   }
+   if (!commit(result.state, result.complete)) return;
+   selected = null;
+   scanner.solved(index);
+   render();
+   hud.play(result.complete ? 'complete' : 'snap');
+   status.textContent = result.complete ? t.success : 'Circuit latched. Keep connecting the terminals.';
+ }
+
+ function choose(id) {
+   selected = id;
+   for (const button of left.querySelectorAll('button')) {
+     button.setAttribute('aria-pressed', String(button.dataset.piece === id));
+   }
+   hud.play('pickup');
+   status.textContent = 'Cable selected. Connect it to a destination terminal.';
+ }
+
+ function focusTerminal(index, preventScroll = false) {
+   right.querySelector(`[data-target="${index}"]`)?.focus({preventScroll});
+ }
+
+ const drag = BQGameUI.createDrag(board, '[data-target]', {
+   onSelect: choose,
+   onGesture: hud.unlock,
+   onLift: pointer => choose(pointer.id),
+   onMove(pointer) {
+     wirePointer = pointer;
+     draw();
+   },
+   onEnd() {
+     wirePointer = null;
+     draw();
+   },
+   onDrop(destination, id) {
+     const index = Number(destination.dataset.target);
+     connect(index, id);
+     focusTerminal(index, true);
+   },
+   onMiss() {
+     status.textContent = 'Cable retracted. Drag it to a terminal or tap its destination.';
+   },
+ });
+
+ function render() {
+   drag.stop();
+   stage.classList.toggle('world-resolved', state.done);
+   stage.dataset.solved = String(state.done);
+   hud.update(state.placed.length, c.puzzle.targets.length);
+   left.replaceChildren();
+   right.replaceChildren();
+   const used = new Set(state.placed.map(index => t.solution[index]));
+   for (const piece of c.puzzle.pieces) {
+     const source = button(piece.label, null, 'terminal source-terminal');
+     source.dataset.piece = piece.id;
+     source.setAttribute('aria-label', `Source terminal: ${piece.label}`);
+     source.setAttribute('aria-pressed', String(selected === piece.id));
+     source.disabled = used.has(piece.id);
+     drag.bind(source, piece.id);
+     left.append(source);
+   }
+
+   c.puzzle.targets.forEach((target, index) => {
+     const destination = button(target.inscription, () => {
+       connect(index, selected);
+       focusTerminal(index);
+     }, 'terminal target-terminal');
+     const powered = state.placed.includes(index);
+     destination.dataset.target = String(index);
+     destination.classList.toggle('powered', powered);
+     destination.setAttribute('aria-label', `Destination terminal ${index + 1}: ${target.inscription}${powered ? ', powered' : ''}`);
+     right.append(destination);
+   });
+   draw();
+   if (state.done) status.textContent = t.success;
  }
  function draw(){if(stopped)return;svg.replaceChildren();const rect=board.getBoundingClientRect();svg.setAttribute('viewBox',`0 0 ${Math.max(1,rect.width)} ${Math.max(1,rect.height)}`);function wire(id,index,end){const from=left.querySelector(`[data-piece="${id}"]`);if(!from)return;const a=from.getBoundingClientRect();let x2,y2;if(end){x2=end.x-rect.left;y2=end.y-rect.top;}else{const to=right.querySelector(`[data-target="${index}"]`);if(!to)return;const b=to.getBoundingClientRect();x2=b.left-rect.left;y2=b.top+b.height/2-rect.top;}const x1=a.right-rect.left,y1=a.top+a.height/2-rect.top,mid=(x1+x2)/2;const path=doc.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',`M${x1} ${y1} C${mid} ${y1},${mid} ${y2},${x2} ${y2}`);path.classList.add(end?'wire-preview':'wire-live');svg.append(path);}
- for(const index of state.placed)wire(t.solution[index],index);if(drag?.moved)wire(drag.id,0,drag);
+ for(const index of state.placed)wire(t.solution[index],index);if(wirePointer)wire(wirePointer.id,0,wirePointer);
  }
- const observer=typeof ResizeObserver==='function'?new ResizeObserver(draw):null;observer?.observe(board);render();return {stop(){stopped=true;observer?.disconnect();drag=null;}};
+ const observer=typeof ResizeObserver==='function'?new ResizeObserver(draw):null;observer?.observe(board);render();scanner.restore(state);return {stop(){stopped=true;observer?.disconnect();drag.stop();hud.stop();}};
  }
 }
 const components={bridge_builder:new BridgeBuilder(),circuit_breaker:new CircuitBreaker(),signal_decoder:new SignalDecoder()};

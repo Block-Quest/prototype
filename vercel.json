@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "node backend/build-vercel.mjs",
+  "outputDirectory": "vercel-static",
+  "functions": {
+    "api/generate-quest.mjs": {
+      "includeFiles": "backend/game-*",
+      "maxDuration": 45
+    },
+    "api/classroom.mjs": {
+      "maxDuration": 30
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {"key": "Referrer-Policy", "value": "no-referrer"},
+        {"key": "X-Content-Type-Options", "value": "nosniff"},
+        {"key": "X-Frame-Options", "value": "DENY"}
+      ]
+    }
+  ]
+}

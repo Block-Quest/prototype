@@ -1,13 +1,15 @@
-# Content-to-game-state boundary
+# Curriculum generation
 
-The local prototype currently uses the local rule-based parser. No LLM is called and there is no server endpoint or API key. Curriculum files are read locally by the existing upload handler. `quest-generator.js` calls `BQParser.parseMaterial(input)` and stores its validated `gameConfig` in a v3 quest.
+Selecting or dropping a valid .txt or .md file sends its extracted text, subject and topic to the same-origin `POST /api/quests/generate` route. Pasted material goes through the same route when the teacher selects Generate quest. The upload limit is 100 KB and the lesson text limit is 20,000 characters.
 
-For a future server-side LLM integration:
+The server forwards the request to a configured chat-completions endpoint that supports strict JSON Schema output. The request uses the full contents of `game-parser.system.md` and `game-config.schema.json`. The server validates the returned JSON against every keyword in that schema, then checks the puzzle references, age range and verbatim source evidence. Invalid responses appear as generation errors. Files opened directly in the browser, offline connections and temporarily unavailable services use the offline generator.
 
-1. Receive subject, topic and source text (maximum 20,000 characters; file import remains .txt/.md, maximum 100 KB).
-2. Use `buildParserRequest` from the shared parser module; it supplies the system instruction, JSON-encoded untrusted source data, and strict JSON output schema. Keep provider credentials on the server.
-3. Pass the LLM's raw JSON to `parseLLMResponse(raw, originalSource)`. This rejects raw quizzes, unknown templates/fields, invalid IDs, ambiguous pieces, missing nodes, incorrect age range and evidence not literally present in the source.
-4. Return only the validated `{gameConfig}`. The teacher previews the selected component and all source-to-target solutions before a separate assignment publication action.
-5. The frontend calls `BQComponents.mount(container, gameConfig, {saved,onSave,onRead})`. No generated code, HTML or asset URLs are executed. `BridgeBuilder`, `CircuitBreaker` and `SignalDecoder` are fixed reusable renderers.
+The teacher can review the source and solution, edit the mission title, briefing, objective, success message, next sector and hint, then play the saved draft in the preview. Edits are checked before saving. Publishing makes the reviewed draft available to Student Mode in the same browser.
 
-The runtime verifies structure, provenance and graph references, not semantic truth. A teacher must still verify the concept mappings. This is a ready-to-connect contract, not a deployed AI backend. Source material is never automatically sent to a provider in this version. Runtime schema and system-prompt sources are in dist/game-config.js and dist/content-parser.js; the adjacent files are generated documentation copies.
+## Local and hosted setup
+
+Run `node backend/server.mjs` with Node.js 24 and open the loopback address it prints. Configure `BLOCKQUEST_LLM_URL` with the provider's full HTTPS chat-completions endpoint and `BLOCKQUEST_LLM_MODEL` with its model ID. Supply `BLOCKQUEST_LLM_API_KEY` as a server environment secret if the endpoint requires a bearer token. The frontend receives only the validated quest or a safe error. A local configuration file can be loaded with `node --env-file=.env.local backend/server.mjs`.
+
+Run `node backend/build-worker.mjs` to build the Sites Worker into `dist/server/index.js`. For the private hosted site, configure the same variables as Sites server environment bindings, then use the Sites build and publication workflow. The downloadable HTML uses offline generation when opened directly. Keep live hosting owner-only while using the endpoint.
+
+Run `node --test tests/*.test.cjs` for the upload, schema validation, failure handling and assignment checks. The provider tests use a synthetic response and exercise the real request and validation code.
