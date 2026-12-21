@@ -1,6 +1,6 @@
 # Deploy BlockQuest Classroom
 
-The existing Sites edition and local HTML preview remain single-device. For a live classroom, deploy this checkout as a separate Vercel project. Set the project root to this checkout and use its `vercel.json`. The build serves static files from `vercel-static/` and runs the two endpoints from `api/`.
+The existing Sites edition and local HTML preview remain single-device. For a live classroom, deploy this checkout as a separate Vercel project. Set the project root to this checkout and use its `vercel.json`. The build serves static files from `vercel-static/` and runs the endpoints from `api/`.
 
 ## Configure Supabase
 
@@ -16,7 +16,7 @@ The existing Sites edition and local HTML preview remain single-device. For a li
    ```
 
 3. Set the variables from [the example environment file](../.env.example) in Vercel. Keep them out of source control and browser scripts. For `SUPABASE_ANON_KEY`, use a publishable key (`sb_publishable_…`) or legacy anon JWT. For `SUPABASE_SERVICE_ROLE_KEY`, use a server secret key (`sb_secret_…`) or the legacy service-role key. The server secret handles publish and session requests. Use a dedicated database project so this key is scoped to BlockQuest.
-4. Set `BLOCKQUEST_TEACHER_ACCESS_CODE` to a random secret of at least 24 characters. Share it with staff only. Staff on the same deployment can see its active classrooms. Set the OpenAI-compatible HTTPS endpoint, a model that supports strict structured output, and its API key. The parser requests `store: false`.
+4. Set `BLOCKQUEST_TEACHER_ACCESS_CODE` to a random secret of at least 24 characters. Share it with staff only. Staff on the same deployment can see its active classrooms. Set the OpenAI-compatible HTTPS endpoint, a model that supports strict structured output, and its API key. The parser requests `store: false`. Read-aloud uses the same server-side key for the OpenAI Speech API. Send a test reading request with a joined classroom session or through an unlocked mission preview.
 
 ## Verify with two devices
 
@@ -29,7 +29,7 @@ The existing Sites edition and local HTML preview remain single-device. For a li
 
 The live app accepts only a join code from students. It generates their callsigns and syncs stage, per-obstacle retry totals and completion. Session rows also contain an irreversible hash of a random session credential. The browser keeps the credential and mechanical puzzle state in tab-scoped session storage to support reloads. No student accounts, free-text submissions, tracking cookies or analytics are used by BlockQuest.
 
-Files are decoded in browser memory. The Vercel function processes extracted text in memory and sends it to the configured AI provider. The database receives only the reviewed playable configuration. Source documents, parser evidence quotes and selection notes are excluded. Review titles, clues and generated puzzle text for identifying details before publishing. Any person with a valid code can read the mission, so keep sensitive material out of all quests.
+Files are decoded in browser memory. The Vercel function processes extracted text in memory and sends it to the configured AI provider. When someone requests natural read-aloud, Vercel sends the selected task text to OpenAI for speech synthesis. The database receives only the reviewed playable configuration. Source documents, parser evidence quotes and selection notes are excluded. Review titles, clues and generated puzzle text for identifying details before publishing. Any person with a valid code can read the mission, so keep sensitive material out of all quests.
 
 Anonymous entry and generated aliases minimize student data. Alias-linked progress can still be personal data if someone can link the alias to a student. Infrastructure may process IP addresses and the AI provider may retain curriculum text under its own settings. The school should confirm its GDPR basis, processor terms, retention, EU/EEA hosting and transfer arrangements before use. Review backups and provider logs separately from the live database purge.
 

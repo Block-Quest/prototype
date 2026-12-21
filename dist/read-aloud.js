@@ -14,11 +14,28 @@
     if(typeof ResizeObserver==='function'){const observer=new ResizeObserver(measure);observer.observe(bar);window.addEventListener('pagehide',()=>observer.disconnect());}
   }
 
-  let current=null, serial=0, mode='idle', localVoices=[];
+  const ui = window.BQI18n || {set(node, text, args = {}) {
+    node.textContent = text.replace(/\{(\w+)\}/g, (_, key) => typeof args[key] === 'function' ? args[key]() : (args[key] ?? ''));
+    return node;
+  }};
+  let serial = 0, mode = 'idle', localVoices = [], pending, player, audioUrl;
+  function label(key) { ui.set(controls.pause, key); }
+  function releaseAudio() {
+    pending?.abort();
+    pending = null;
+    if (player) {
+      player.onended = player.onerror = null;
+      player.pause();
+      player.removeAttribute('src');
+      player = null;
+    }
+    if (audioUrl) URL.revokeObjectURL(audioUrl);
+    audioUrl = null;
+  }
   const text=el=>el?el.textContent.replace(/\s+/g,' ').trim():'';
   const readButtons=[];
-  function status(message){controls.status.textContent=message;}
-  function idle(){mode='idle';current=null;controls.pause.disabled=true;controls.pause.textContent='Pause reading';controls.stop.disabled=true;}
+  function status(message, args){ui.set(controls.status, message, args);}
+  function idle(){releaseAudio();mode='idle';controls.pause.disabled=true;label('Pause reading');controls.stop.disabled=true;}
   function stop(message='Reading stopped. Choose a task whenever you are ready.'){
     serial++;if(synth){synth.cancel();synth.resume();}idle();status(message);
   }
@@ -26,6 +43,11 @@
     en: {name: 'English', locales: ['en-gb', 'en-us'], blank: 'blank', then: 'then'},
     nb: {name: 'Norwegian', locales: ['nb-no', 'no-no'], blank: 'tomrom', then: 'deretter'},
     sv: {name: 'Swedish', locales: ['sv-se'], blank: 'lucka', then: 'sedan'},
+    da: {name: 'Danish', locales: ['da-dk'], blank: 'hul', then: 'derefter'},
+    de: {name: 'German', locales: ['de-de'], blank: 'Lücke', then: 'dann'},
+    es: {name: 'Spanish', locales: ['es-es'], blank: 'espacio', then: 'después'},
+    uk: {name: 'Ukrainian', locales: ['uk-ua'], blank: 'пропуск', then: 'потім'},
+    ar: {name: 'Arabic', locales: ['ar'], blank: 'فراغ', then: 'ثم'},
   };
   const normalizeTag = tag => String(tag || '').replaceAll('_', '-').toLowerCase();
   function family(tag) {
@@ -37,43 +59,127 @@
     const key = family(tag);
     if (!Object.hasOwn(voiceGroups, key)) return null;
     const group = voiceGroups[key];
-    const exact = localVoices.find(v => normalizeTag(v.lang) === tag);
-    const regional = group.locales.map(locale => localVoices.find(v => normalizeTag(v.lang) === locale)).find(Boolean);
-    return exact || regional || localVoices.find(v => family(v.lang) === key);
+    const candidates = localVoices.filter(voice => family(voice.lang) === key);
+    const ordered = [tag, ...group.locales];
+    const rank = voice => {
+      const match = ordered.indexOf(normalizeTag(voice.lang));
+      return (/natural|neural|google|apple/i.test(voice.name || '') ? 0 : 10) +
+        (match < 0 ? ordered.length : match);
+    };
+    return candidates.sort((a, b) => rank(a) - rank(b))[0];
   }
-  function voices(updateStatus = true){
-    if(!supported)return;
-    localVoices=synth.getVoices().filter(v=>v.localService && Object.hasOwn(voiceGroups, family(v.lang)));
-    for(const b of readButtons)b.disabled=!matchVoice('en-GB');
-    if(updateStatus && mode==='idle') {
-      status(localVoices.length && (classroom || matchVoice('en-GB'))
-        ? 'Choose a read-aloud button. Reading is optional.'
-        : classroom ? 'Install a Norwegian, Swedish or English reading voice to listen. Written instructions are available.'
-          : 'No installed English reading voice is available yet. You can still read every task on screen.');
+  function voices(updateStatus = true) {
+    localVoices = synth?.getVoices().filter(v => v.localService && Object.hasOwn(voiceGroups, family(v.lang))) || [];
+    for (const button of readButtons) button.disabled = !matchVoice('en-GB');
+    if (updateStatus && mode === 'idle') {
+      status(classroom || matchVoice('en-GB') ? 'Choose a read-aloud button. Reading is optional.' :
+        supported ? 'No installed English reading voice is available yet. You can still read every task on screen.' :
+          'Read-aloud is not supported in this browser. All task descriptions and questions remain available as text.');
     }
   }
-  function speak(title,getText,language='en-GB'){
-    stop();
+
+  function started(title) {
+    mode = 'reading';
+    controls.pause.disabled = controls.stop.disabled = false;
+    label('Pause reading');
+    status('Reading: {title}.', {title});
+  }
+  function ended(token) {
+    if (token !== serial) return;
+    idle();
+    status('Reading finished. You can read this task again.');
+  }
+  function nativeSpeech(title, body, language, token) {
     voices(false);
-    const key = family(language);
-    const group = Object.hasOwn(voiceGroups, key) ? voiceGroups[key] : voiceGroups.en;
     const voice = matchVoice(language);
-    const body=getText().replace(/_{2,}/g,` ${group.blank} `).replace(/\s*→\s*/g,`, ${group.then} `).replace(/\s+/g,' ').trim();
-    controls.text.textContent=body;
-    controls.text.setAttribute('lang', language);
-    if(!voice){
-      status(`No installed ${group.name} reading voice is available. You can still read the task on screen.`);
+    if (!voice) {
+      idle();
+      const group = voiceGroups[family(language)] || voiceGroups.en;
+      status('No installed {language} reading voice is available. You can still read the task on screen.', {
+        language: () => window.BQI18n?.t(group.name) || group.name,
+      });
       return;
     }
-    const token=serial;
-    const u=new SpeechSynthesisUtterance(body);current=u;u.voice=voice;u.lang=voice.lang;u.rate=Number(controls.rate.value);
-    mode='reading';controls.pause.disabled=false;controls.stop.disabled=false;status(`Reading: ${title}.`);
-    u.onend=()=>{if(token!==serial)return;idle();status('Reading finished. You can read this task again.');};
-    u.onerror=e=>{if(token!==serial)return;idle();status(e.error==='not-allowed'?'Reading was blocked by the browser. Try the read button again, or use the written task.':'The device could not read this task. Use the written instructions or try again.');};
-    try{synth.speak(u);}catch(e){idle();status('Reading is unavailable on this device. All written tasks remain available.');}
+    const utterance = new SpeechSynthesisUtterance(body);
+    utterance.voice = voice;
+    utterance.lang = voice.lang;
+    utterance.rate = Number(controls.rate.value);
+    started(title);
+    utterance.onend = () => ended(token);
+    utterance.onerror = error => {
+      if (token !== serial) return;
+      idle();
+      status(error.error === 'not-allowed' ? 'Reading was blocked by the browser. Try the read button again, or use the written task.' :
+        'The device could not read this task. Use the written instructions or try again.');
+    };
+    try { synth.speak(utterance); }
+    catch { idle(); status('Reading is unavailable on this device. All written tasks remain available.'); }
+  }
+
+  async function playAudio(title, token) {
+    try {
+      await player.play();
+      if (token === serial && player) started(title);
+    } catch (error) {
+      if (token !== serial || !player) return;
+      if (error.name !== 'NotAllowedError') throw error;
+      mode = 'ready';
+      controls.pause.disabled = false;
+      label('Play reading');
+      status('Choose Play reading to start the audio.');
+    }
+  }
+
+  async function speak(title, getText, language = 'en-GB', credentials) {
+    stop();
+    const key = family(language);
+    const group = Object.hasOwn(voiceGroups, key) ? voiceGroups[key] : voiceGroups.en;
+    const body = getText().replace(/_{2,}/g, ` ${group.blank} `).replace(/\s*→\s*/g, `, ${group.then} `).replace(/\s+/g, ' ').trim();
+    if (window.BQI18n) window.BQI18n.raw(controls.text, body);
+    else controls.text.textContent = body;
+    controls.text.setAttribute('lang', language);
+    controls.text.setAttribute('data-title', title);
+    const token = serial;
+    let fallbackStarted = false;
+    const fallback = () => {
+      if (token !== serial || fallbackStarted) return;
+      fallbackStarted = true;
+      releaseAudio();
+      nativeSpeech(title, body, language, token);
+    };
+    if (!classroom || !credentials?.token || !window.Audio || window.navigator?.onLine === false || body.length > 4096) {
+      fallback();
+      return;
+    }
+
+    pending = new AbortController();
+    mode = 'loading';
+    controls.stop.disabled = false;
+    status('Preparing natural audio…');
+    try {
+      const response = await window.fetch('/api/tts', {
+        method: 'POST',
+        signal: AbortSignal.any([pending.signal, AbortSignal.timeout(25000)]),
+        headers: {'Content-Type': 'application/json', Authorization: 'Bearer ' + credentials.token},
+        body: JSON.stringify({text: body, speed: Number(controls.rate.value), joinCode: credentials.joinCode}),
+      });
+      if (!response.ok || !response.headers.get('content-type')?.startsWith('audio/')) throw Error('Audio unavailable');
+      const audio = await response.blob();
+      if (token !== serial) return;
+      pending = null;
+      audioUrl = URL.createObjectURL(audio);
+      player = new window.Audio(audioUrl);
+      player.onended = () => ended(token);
+      player.onerror = fallback;
+      const disclosure = byId('neuralDisclosure');
+      if (disclosure) disclosure.hidden = false;
+      await playAudio(title, token);
+    } catch {
+      fallback();
+    }
   }
   function button(anchor,title,getText,label='Read task aloud'){
-    const b=document.createElement('button');b.type='button';b.className='read-task';b.textContent=label;b.setAttribute('aria-label',`${label}: ${title}`);b.disabled=!supported;b.onclick=()=>speak(title,getText);anchor.after(b);readButtons.push(b);
+    const b=document.createElement('button');b.type='button';b.className='read-task';ui.set(b,label);b.setAttribute('aria-label',`${window.BQI18n?.t(label) || label}: ${title}`);b.disabled=!supported;b.onclick=()=>speak(title,getText);anchor.after(b);readButtons.push(b);
   }
   if (!classroom) {
     button(sections[0].querySelector('h1'),'Base camp',()=> 'Base camp. '+text(sections[0].querySelector('.intro'))+' '+text(sections[0].querySelector('.mission-goal'))+' All areas are open. Start with the field guide for a worked example, or choose the bridge, workshop or lookout. No countdown. No lost points. Hints and retries are available.');
@@ -88,17 +194,39 @@
     const extensionLabel=sections[2].querySelector('label[for=retell]');
     button(extensionLabel,'Optional builder challenge',()=>text(extensionLabel)+' Use the recipe book to check your verbs. Your writing is not automatically assessed.');
   }
-  controls.pause.onclick=()=>{
-    if(mode==='reading'){synth.pause();mode='paused';controls.pause.textContent='Resume reading';status('Reading paused. Choose Resume reading to continue.');}
-    else if(mode==='paused'){synth.resume();mode='reading';controls.pause.textContent='Pause reading';status('Reading resumed.');}
+  controls.pause.onclick = () => {
+    if (mode === 'reading') {
+      if (player) player.pause();
+      else synth.pause();
+      mode = 'paused';
+      label('Resume reading');
+      status('Reading paused. Choose Resume reading to continue.');
+    } else if (mode === 'paused' || mode === 'ready') {
+      const token = serial;
+      if (player) {
+        void playAudio(controls.text.getAttribute('data-title') || '', token).catch(() => {
+          if (serial === token) player?.onerror();
+        });
+      } else {
+        synth.resume();
+        mode = 'reading';
+        label('Pause reading');
+        status('Reading resumed.');
+      }
+    }
   };
   controls.stop.onclick=()=>stop();
   controls.rate.onchange=()=>{if(mode!=='idle')stop('Reading speed changed. Choose the task’s read button to restart at this speed.');};
   document.addEventListener('taskchange',()=>stop());
-  document.addEventListener('bq-read',e=>{if(!supported){status('Read-aloud is not supported in this browser. The task text is available on screen.');return;}const d=e.detail;if(d&&typeof d.title==='string'&&typeof d.text==='string')speak(d.title,()=>d.text,typeof d.language==='string' ? d.language : 'en-GB');});
+  document.addEventListener('bq-read', event => {
+    const detail = event.detail;
+    if (typeof detail?.title === 'string' && typeof detail.text === 'string') {
+      void speak(detail.title, () => detail.text, detail.language, detail);
+    }
+  });
   // Stop speech before an overlay or a different selected question changes context.
   for(const id of ['pause','teacher','reset','question','starter'])byId(id)?.addEventListener(['question','starter'].includes(id)?'change':'click',()=>stop());
   window.addEventListener('pagehide',()=>stop());
-  if(supported){synth.addEventListener('voiceschanged',()=>voices());voices();}
-  else status('Read-aloud is not supported in this browser. All task descriptions and questions remain available as text.');
+  synth?.addEventListener('voiceschanged',()=>voices());
+  voices();
 })();

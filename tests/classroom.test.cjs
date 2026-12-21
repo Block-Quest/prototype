@@ -75,7 +75,7 @@ test('live publish, anonymous joins, protected progress and teacher poll use Sup
     assert.equal(response.headers.get('cache-control'), 'no-store');
     return [response.status, await response.json()];
   };
-  const draft = Generator.generate({...input, language: 'sv-SE'}, 'quest-' + randomUUID());
+  const draft = Generator.generate({...input, subject: 'Media Literacy', topic: 'How messages spread', language: 'sv-SE'}, 'quest-' + randomUUID());
   const teacher = new ClassroomStore({fetchRequest});
   teacher.accessCode = staff;
   const {joinCode} = await teacher.publish(draft);
@@ -99,6 +99,8 @@ test('live publish, anonymous joins, protected progress and teacher poll use Sup
   const playable = Generator.fromClassroom(joined.quest);
   assert.equal(playable.tasks[0].gameConfig.template, 'circuit_breaker');
   assert.equal(playable.language, 'sv-SE');
+  assert.equal(playable.subject, 'Media Literacy');
+  assert.equal(playable.topic, 'How messages spread');
   const {language, ...oldConfig} = joined.quest.game_config;
   assert.equal(Generator.fromClassroom({...joined.quest, game_config: oldConfig}).language, 'en-GB');
   assert.equal(db.sessions.size, 1);

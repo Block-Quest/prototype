@@ -3,6 +3,7 @@
 
 function mount({shell, teacherContent, classroom, onJoin}) {
   const doc = shell.ownerDocument;
+  const I = root.BQI18n;
   const join = doc.getElementById('classroomJoin');
   shell.prepend(join);
   const joinForm = join.querySelector('form');
@@ -17,14 +18,14 @@ function mount({shell, teacherContent, classroom, onJoin}) {
 
   async function submitJoin() {
     if (joinButton.disabled) return;
-    joinStatus.textContent = 'Opening the quest…';
+    I.set(joinStatus, 'Opening the quest…');
     joinButton.disabled = true;
     try {
       const session = await classroom.join(joinCode.value.trim().toUpperCase());
       if (!teacherVisible) onJoin(session);
-      joinStatus.textContent = '';
+      I.set(joinStatus, '');
     } catch (error) {
-      joinStatus.textContent = error.message;
+      I.set(joinStatus, error.message);
     } finally {
       joinButton.disabled = false;
     }
@@ -36,9 +37,9 @@ function mount({shell, teacherContent, classroom, onJoin}) {
 
   const unlock = doc.createElement('form');
   unlock.className = 'panel classroom-panel';
-  unlock.innerHTML = `<label for="classroomStaffCode">Staff access code</label>
+  unlock.innerHTML = `<label for="classroomStaffCode" data-i18n="Staff access code">Staff access code</label>
     <div class="classroom-input"><input id="classroomStaffCode" name="access" type="password"
-      required maxlength="200" autocomplete="off"><button type="submit" class="primary">Unlock Teacher Mode</button></div>
+      required maxlength="200" autocomplete="off"><button type="submit" class="primary" data-i18n="Unlock Teacher Mode">Unlock Teacher Mode</button></div>
     <p role="status"></p>`;
   teacherContent.before(unlock);
   const unlockButton = unlock.querySelector('button');
@@ -49,17 +50,17 @@ function mount({shell, teacherContent, classroom, onJoin}) {
   const dashboard = doc.createElement('section');
   dashboard.className = 'panel classroom-panel';
   dashboard.setAttribute('aria-labelledby', 'classroomDashboardTitle');
-  dashboard.innerHTML = `<h2 id="classroomDashboardTitle">Live class progress</h2>
-    <label for="classroomQuest">Classroom quest</label><div class="classroom-input"><select id="classroomQuest"></select>
-    <button id="classroomRefresh" type="button">Refresh quests</button></div>
-    <div id="classroomShare" hidden><label for="classroomShareUrl">Shareable join link</label>
-      <div class="classroom-input"><input id="classroomShareUrl" type="url" readonly>
-      <button type="button" id="classroomCopy">Copy link</button></div>
-      <p>Join code <strong id="classroomShareCode"></strong></p><p id="classroomCopyStatus" role="status"></p>
+  dashboard.innerHTML = `<h2 id="classroomDashboardTitle" data-i18n="Live class progress">Live class progress</h2>
+    <label for="classroomQuest" data-i18n="Classroom quest">Classroom quest</label><div class="classroom-input"><select id="classroomQuest"></select>
+    <button id="classroomRefresh" type="button" data-i18n="Refresh quests">Refresh quests</button></div>
+    <div id="classroomShare" hidden><label for="classroomShareUrl" data-i18n="Shareable join link">Shareable join link</label>
+      <div class="classroom-input"><input id="classroomShareUrl" dir="ltr" type="url" readonly>
+      <button type="button" id="classroomCopy" data-i18n="Copy link">Copy link</button></div>
+      <p><span data-i18n="Join code">Join code </span><strong id="classroomShareCode"></strong></p><p id="classroomCopyStatus" role="status"></p>
     </div><p id="classroomDashboardStatus" role="status"></p><p id="classroomTotals"></p>
     <div class="classroom-table" hidden><table>
-      <caption>Explorer progress</caption><thead><tr><th scope="col">Callsign</th><th scope="col">Stage</th>
-      <th scope="col">Retries by obstacle</th><th scope="col">Status</th></tr></thead><tbody></tbody>
+      <caption data-i18n="Explorer progress">Explorer progress</caption><thead><tr><th scope="col" data-i18n="Callsign">Callsign</th><th scope="col" data-i18n="Stage">Stage</th>
+      <th scope="col" data-i18n="Retries by obstacle">Retries by obstacle</th><th scope="col" data-i18n="Status">Status</th></tr></thead><tbody></tbody>
     </table></div>`;
   teacherContent.prepend(dashboard);
   const field = selector => dashboard.querySelector(selector);
@@ -74,7 +75,7 @@ function mount({shell, teacherContent, classroom, onJoin}) {
   let pollTimer, pollRequest, selected = '', resultKey = '';
 
   function note(text) {
-    if (dashboardStatus.textContent !== text) dashboardStatus.textContent = text;
+    I.set(dashboardStatus, text);
   }
 
   function renderSessions({concept, sessions}) {
@@ -84,16 +85,20 @@ function mount({shell, teacherContent, classroom, onJoin}) {
     const complete = sessions.filter(row => row.completed).length;
     const retries = sessions.reduce((sum, row) => sum + row.retries_by_step.reduce((n, count) => n + count, 0), 0);
     const conceptName = root.BQStore.conceptLabels[concept] || 'Curriculum concept';
-    totals.textContent = sessions.length ?
-      `${complete} of ${sessions.length} explorers completed · ${conceptName} · ${retries} retries` :
-      'No explorers have joined this quest yet.';
+    if (sessions.length) {
+      I.set(totals, '{done} of {total} explorers completed · {concept} · {retries} retries',
+        {done: complete, total: sessions.length, concept: () => I.t(conceptName), retries});
+    } else {
+      I.set(totals, 'No explorers have joined this quest yet.');
+    }
     rows.replaceChildren();
     for (const row of sessions) {
       const tr = doc.createElement('tr');
       for (const value of [row.callsign, ['Briefing', 'Puzzle', 'Journal'][row.current_stage],
         row.retries_by_step.join(' / '), row.completed ? 'Complete' : 'In progress']) {
         const td = doc.createElement('td');
-        td.textContent = value;
+        if (value === row.callsign || value === row.retries_by_step.join(' / ')) td.textContent = value;
+        else I.set(td, value);
         tr.append(td);
       }
       rows.append(tr);
@@ -115,7 +120,7 @@ function mount({shell, teacherContent, classroom, onJoin}) {
       if (request.signal.aborted) return;
       if (error.status === 401) {
         lock();
-        unlockStatus.textContent = 'Enter the staff access code to reconnect.';
+        I.set(unlockStatus, 'Enter the staff access code to reconnect.');
       } else {
         note(error.message || 'Class progress is temporarily unavailable.');
       }
@@ -128,9 +133,9 @@ function mount({shell, teacherContent, classroom, onJoin}) {
     selected = questPicker.value;
     resultKey = '';
     pollRequest?.abort();
-    totals.textContent = '';
+    I.set(totals, '');
     table.hidden = true;
-    copyStatus.textContent = '';
+    I.set(copyStatus, '');
     share.hidden = !selected;
     if (selected) {
       const url = new URL('/', root.location.href);
@@ -145,11 +150,11 @@ function mount({shell, teacherContent, classroom, onJoin}) {
   field('#classroomCopy').onclick = async () => {
     try {
       await root.navigator.clipboard.writeText(shareUrl.value);
-      copyStatus.textContent = 'Join link copied.';
+      I.set(copyStatus, 'Join link copied.');
     } catch {
       shareUrl.focus();
       shareUrl.select();
-      copyStatus.textContent = 'Copy the selected link.';
+      I.set(copyStatus, 'Copy the selected link.');
     }
   };
 
@@ -188,13 +193,13 @@ function mount({shell, teacherContent, classroom, onJoin}) {
     teacherContent.hidden = true;
     questPicker.replaceChildren();
     rows.replaceChildren();
-    totals.textContent = '';
+    I.set(totals, '');
     selected = '';
   }
   unlock.onsubmit = async event => {
     event.preventDefault();
     unlockButton.disabled = true;
-    unlockStatus.textContent = 'Opening Teacher Mode…';
+    I.set(unlockStatus, 'Opening Teacher Mode…');
     const requestId = ++unlocking;
     try {
       const code = unlock.elements.access.value;
@@ -207,7 +212,7 @@ function mount({shell, teacherContent, classroom, onJoin}) {
       showQuests(quests);
       pollTimer = root.setInterval(poll, 4000);
     } catch (error) {
-      if (requestId === unlocking) unlockStatus.textContent = error.message;
+      if (requestId === unlocking) I.set(unlockStatus, error.message);
     } finally {
       if (requestId === unlocking) unlockButton.disabled = false;
     }

@@ -4,6 +4,7 @@ import {Readable} from 'node:stream';
 import GameConfig from '../dist/game-config.js';
 import QuestModel from '../dist/quest-model.js';
 import {createQuestEndpoint} from './quest-endpoint.mjs';
+import {createTtsEndpoint} from './tts-endpoint.mjs';
 import {createClassroomEndpoint} from './classroom-endpoint.mjs';
 import {createSiteHandler, localAdventureIndex} from './site-runtime.mjs';
 import {teacherAuthorized} from './server-security.mjs';
@@ -12,10 +13,11 @@ const systemPrompt = await readFile(new URL('./game-parser.system.md', import.me
 const schema = JSON.parse(await readFile(new URL('./game-config.schema.json', import.meta.url), 'utf8'));
 const live = process.env.BLOCKQUEST_CLASSROOM === '1';
 const generate = createQuestEndpoint({
-  systemPrompt, schema, validateConfig: GameConfig.validate, subjects: QuestModel.SUBJECTS,
+  systemPrompt, schema, validateConfig: GameConfig.validate, validCategory: QuestModel.validCategory, languages: QuestModel.LANGUAGES,
   ...(live && {authorize: teacherAuthorized}),
 });
 const classroom = createClassroomEndpoint();
+const tts = createTtsEndpoint();
 const serveAsset = createSiteHandler(generate, async filename => {
   try {
     const base = live ? '../vercel-static/' : '../dist/';
@@ -41,6 +43,7 @@ const server = createServer(async (req, res) => {
     });
     const path = new URL(request.url).pathname;
     const response = live && path === '/api/classroom' ? await classroom(request, process.env) :
+      live && path === '/api/tts' ? await tts(request, process.env) :
       live && path === '/api/generate-quest' ? await generate(request, process.env) :
       await serveAsset(request, process.env);
     res.writeHead(response.status, Object.fromEntries(response.headers));

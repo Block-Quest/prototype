@@ -18,8 +18,8 @@ function createImporter({applyText,onPending,onStatus}){
  let ticket=0,revision=0,pending=false;
  return {get pending(){return pending;},edited(){revision++;},async load(file){
  if(!file)return;
- const current=++ticket,atRevision=revision;pending=true;onPending(true);onStatus('Reading '+file.name+'…',false);
- try{const text=await readFile(file);if(current!==ticket)return;if(atRevision!==revision){onStatus('Your edits were kept. The file did not replace the text you were editing.',false);return;}applyText(text);onStatus('Loaded '+file.name+'. Starting quest generation.',false);return text;}
+ const current=++ticket,atRevision=revision;pending=true;onPending(true);onStatus('Reading {file}…',false,{file:file.name});
+ try{const text=await readFile(file);if(current!==ticket)return;if(atRevision!==revision){onStatus('Your edits were kept. The file did not replace the text you were editing.',false);return;}applyText(text);onStatus('Loaded {file}. Starting quest generation.',false,{file:file.name});return text;}
  catch(error){if(current===ticket&&atRevision===revision)onStatus(error.message,true);}
  finally{if(current===ticket){pending=false;onPending(false);}}
  }};

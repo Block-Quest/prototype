@@ -84,7 +84,7 @@ export function buildParserRequest(input, systemPrompt, schema, model) {
   };
 }
 
-export function createQuestEndpoint({systemPrompt, schema, validateConfig, subjects, authorize, fetchUpstream = fetch}) {
+export function createQuestEndpoint({systemPrompt, schema, validateConfig, validCategory, languages, authorize, fetchUpstream = fetch}) {
   const validateSchema = compileSchema(schema);
   return async function generateQuest(request, env) {
     if (request.method !== 'POST') return json(405, {error: 'Use POST to generate a quest.'}, {allow: 'POST'});
@@ -107,10 +107,10 @@ export function createQuestEndpoint({systemPrompt, schema, validateConfig, subje
     }
     if (!input || typeof input.text !== 'string' || !input.text.trim() ||
         input.text.length > MAX_SOURCE || input.text.includes('\0') ||
-        typeof input.subject !== 'string' || !Object.hasOwn(subjects, input.subject) ||
-        typeof input.topic !== 'string' || !subjects[input.subject].includes(input.topic) ||
-        (input.language !== undefined && !['en-GB', 'en-US', 'nb-NO', 'no-NO', 'sv-SE'].includes(input.language))) {
-      return json(422, {error: 'Choose a subject and topic and provide up to 20,000 characters of lesson text.'});
+        !validCategory(input.subject) || !validCategory(input.topic) ||
+        (input.language !== undefined && (typeof input.language !== 'string' ||
+          (!Object.hasOwn(languages, input.language) && input.language !== 'no-NO')))) {
+      return json(422, {error: 'Enter a subject, a topic and up to 20,000 characters of lesson text.'});
     }
 
     const {BLOCKQUEST_LLM_URL: endpoint, BLOCKQUEST_LLM_MODEL: model, BLOCKQUEST_LLM_API_KEY: key} = env;

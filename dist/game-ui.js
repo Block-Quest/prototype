@@ -29,7 +29,8 @@
     const count = element('span', 'quest-step-count');
     const mute = element('button', 'quest-sound');
     mute.type = 'button';
-    mute.setAttribute('aria-label', 'Game sounds');
+    if (root.BQI18n) root.BQI18n.label(mute, 'Game sounds');
+    else mute.setAttribute('aria-label', 'Game sounds');
     const Audio = root.AudioContext || root.webkitAudioContext;
     mute.disabled = !Audio;
     const scene = element('div', 'quest-route-scene');
@@ -58,7 +59,9 @@
     const voices = new Set();
 
     function reflectSound() {
-      mute.textContent = Audio ? (soundEnabled ? 'Game sounds: on' : 'Game sounds: off') : 'Sound unavailable';
+      const label = Audio ? (soundEnabled ? 'Game sounds: on' : 'Game sounds: off') : 'Sound unavailable';
+      if (root.BQI18n) root.BQI18n.set(mute, label);
+      else mute.textContent = label;
       mute.setAttribute('aria-pressed', String(soundEnabled));
     }
 
@@ -133,7 +136,8 @@
     return {
       play, unlock,
       update(solved, total) {
-        count.textContent = `${solved} of ${total} steps solved`;
+        if (root.BQI18n) root.BQI18n.set(count, '{solved} of {total} steps solved', {solved, total});
+        else count.textContent = `${solved} of ${total} steps solved`;
         const advanced = lastStep !== undefined && solved > lastStep;
         route.style.setProperty('--route-progress', String(solved / total));
         route.classList.toggle('route-complete', solved === total);

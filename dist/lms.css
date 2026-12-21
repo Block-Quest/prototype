@@ -34,3 +34,21 @@ header > span { display: block; }
 @media (max-width: 760px) {
   header > span { flex-basis: 100%; }
 }
+
+.header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-inline-start: auto; }
+.header-actions > button { flex-shrink: 0; }
+#preferences select { width: auto; min-width: 13rem; }
+#preferences label[for="interfaceLanguage"] { display: block; margin-inline: 0; }
+[dir=rtl] #classroomJoinCode, [dir=rtl] #classroomShareUrl { direction: ltr; text-align: start; }
+[dir=rtl] .classroom-table :is(table, caption, th, td) { text-align: start; }
+[dir=rtl] :is(h1, h2, h3, .brand) { letter-spacing: normal; }
+@media (max-width: 760px) {
+  .header-actions { width: 100%; }
+  .header-actions .role-switch { flex: 1 1 19rem; width: auto; }
+}
+[dir=rtl] #speechText { text-align: start; }
+[dir=rtl] .world-stage { direction: ltr; }
+[dir=rtl] :is(.world-sign, .world-status, .field-scanner, .world-controls) {
+  direction: rtl;
+  text-align: start;
+}

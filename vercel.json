@@ -8,6 +8,9 @@
       "includeFiles": "backend/game-*",
       "maxDuration": 45
     },
+    "api/tts.mjs": {
+      "maxDuration": 30
+    },
     "api/classroom.mjs": {
       "maxDuration": 30
     }

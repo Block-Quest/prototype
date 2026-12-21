@@ -22,14 +22,13 @@ const missingSession = () => json(404, {error: 'This session has ended. Join the
 function publishFields(input) {
   const title = typeof input.title === 'string' ? input.title.trim() : '';
   if (!title || title.length > 100 || !UUID_PATTERN.test(input.publishId || '') ||
-      typeof input.subject !== 'string' || !Object.hasOwn(Model.SUBJECTS, input.subject) ||
-      !Model.SUBJECTS[input.subject].includes(input.topic)) throw Error('Invalid quest details.');
+      !Model.validCategory(input.subject) || !Model.validCategory(input.topic)) throw Error('Invalid quest details.');
   // The parser evidence and reasoning are only needed while a teacher reviews the draft.
   const config = Config.validate({...input.gameConfig, selectionReason: 'Reviewed for classroom use.',
     evidence: [{quote: 'Classroom mission', concept: 'Mission'}]});
   delete config.evidence;
   delete config.selectionReason;
-  return {publish_id: input.publishId, title, subject: input.subject, topic: input.topic, game_config: {...config, language: Model.questLanguage(input.language)}};
+  return {publish_id: input.publishId, title, subject: input.subject.trim(), topic: input.topic.trim(), game_config: {...config, language: Model.questLanguage(input.language)}};
 }
 
 async function publish(db, fields) {

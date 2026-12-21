@@ -7,7 +7,7 @@ import {teacherAuthorized} from '../backend/server-security.mjs';
 const systemPrompt = await readFile(new URL('../backend/game-parser.system.md', import.meta.url), 'utf8');
 const schema = JSON.parse(await readFile(new URL('../backend/game-config.schema.json', import.meta.url), 'utf8'));
 const generate = createQuestEndpoint({
-  systemPrompt, schema, validateConfig: GameConfig.validate, subjects: QuestModel.SUBJECTS,
+  systemPrompt, schema, validateConfig: GameConfig.validate, validCategory: QuestModel.validCategory, languages: QuestModel.LANGUAGES,
   authorize: teacherAuthorized,
 });
 

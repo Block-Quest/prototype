@@ -11,7 +11,7 @@ const {QuestStore} = require('../dist/quest-store.js');
 const schema = require('../backend/game-config.schema.json');
 const systemPrompt = fs.readFileSync(require.resolve('../backend/game-parser.system.md'), 'utf8');
 const env = {BLOCKQUEST_LLM_URL: 'https://provider.example/v1/chat/completions', BLOCKQUEST_LLM_MODEL: 'test-model'};
-const input = {subject: 'English', topic: 'Grammar', text: 'Heat causes ice to melt.'};
+const input = {subject: 'Media Literacy', topic: 'How messages spread', text: 'Heat causes ice to melt.'};
 const config = () => G.generate(input).tasks[0].gameConfig;
 const completion = result => Response.json({
   choices: [{finish_reason: 'stop', message: {content: JSON.stringify(result)}}],
@@ -21,7 +21,7 @@ const request = (body = input, headers = {}) => new Request('https://blockquest.
 });
 async function endpoint(fetchUpstream) {
   const {createQuestEndpoint} = await import('../backend/quest-endpoint.mjs');
-  return createQuestEndpoint({systemPrompt, schema, validateConfig: C.validate, subjects: M.SUBJECTS, fetchUpstream});
+  return createQuestEndpoint({systemPrompt, schema, validateConfig: C.validate, validCategory: M.validCategory, languages: M.LANGUAGES, fetchUpstream});
 }
 
 test('uploaded text travels to the configured endpoint with the exact prompt and schema, then becomes an editable assignment', async () => {

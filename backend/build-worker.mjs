@@ -30,7 +30,7 @@ const source = [
   'const schema = ' + JSON.stringify(JSON.parse(await read('backend/game-config.schema.json'))) + ';',
   `const generate = createQuestEndpoint({
     systemPrompt, schema, validateConfig: globalThis.BQConfig.validate,
-    subjects: globalThis.BQModel.SUBJECTS,
+    validCategory: globalThis.BQModel.validCategory, languages: globalThis.BQModel.LANGUAGES,
   });
   const serveAsset = filename => Object.hasOwn(assets, filename) ? Uint8Array.from(atob(assets[filename]), c => c.charCodeAt(0)) : null;
   export default {fetch: createSiteHandler(generate, serveAsset)};`,
